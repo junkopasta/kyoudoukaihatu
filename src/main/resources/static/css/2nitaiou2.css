@@ -1,0 +1,99 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  font-family: sans-serif;
+}
+
+/* 全体3カラム */
+.layout {
+  display: flex;
+  height: 100vh;
+}
+
+/* 左右サイド共通 */
+.sidebar {
+  width: 220px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  border-right: 2px solid #ddd;
+}
+
+.sidebar.right {
+  border-right: none;
+  border-left: 2px solid #ddd;
+}
+
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+}
+
+#messages {
+  flex: 1;
+  border: 1px solid #ccc;
+  margin: 10px 0;
+  padding: 5px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.setting-btn {
+  align-self: flex-end;
+  margin-bottom: 10px;
+}
+
+.history {
+  border-bottom: 2px solid #ddd;
+  margin-bottom: 10px;
+}
+
+.history ul {
+  list-style: none;
+  padding: 0;
+}
+
+.history li {
+  cursor: pointer;
+  padding: 5px;
+}
+
+.history li:hover {
+  background: #eee;
+}
+
+.create-room {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.send-area {
+  display: flex;
+  gap: 5px;
+}
+
+/* ===== 設定パネル ===== */
+.setting-panel {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  width: 200px;
+  padding: 15px;
+  background: white;
+  border: 2px solid #ccc;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 1000;
+}
+
+.setting-panel.show {
+  display: flex;
+}

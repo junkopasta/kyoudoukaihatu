@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>チャット</title>
+  <link rel="stylesheet" th:href="@{/css/2nitaiou2.css}">
+</head>
+<body></body>
+
+<div class="layout">
+
+  <!-- 左サイド -->
+  <aside class="sidebar left">
+    <h4>チャット名を検索</h4>
+    <input type="text" id="roomSearchInput" placeholder="ルーム検索">
+    <h6>半角の文字は半角入力でしかヒットしません</h6>
+  </aside>
+
+  <!-- 中央 -->
+  <main class="chat">
+    <h3 id="currentRoom">ルーム未選択</h3>
+
+    <section class="history">
+      <h4>🕘 過去の雑談</h4>
+      <ul id="roomHistory"></ul>
+    </section>
+
+    <section class="create-room">
+      <input id="roomInput" placeholder="ルーム名">
+      <button id="createRoomBtn">ルーム作成</button>
+    </section>
+
+    <ul id="messages"></ul>
+
+    <div class="send-area">
+      <input id="messageInput" placeholder="メッセージ">
+      <button id="sendBtn">送信</button>
+    </div>
+  </main>
+
+  <!-- 右サイド -->
+  <aside class="sidebar right">
+    <button class="setting-btn">⚙ 設定</button>
+    <button id="logoutBtn">ログアウト</button>
+  </aside>
+
+</div>
+
+<!-- ===== 設定パネル ===== -->
+<div id="settingPanel" class="setting-panel">
+  <h4>背景色を選択</h4>
+  <input type="color" id="bgColorPicker">
+  <button id="closeSetting">閉じる</button>
+</div>
+
+<script src="/js/4ichikara2.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+body {
+  font-family: sans-serif;
+  padding: 20px;
+}
+
+input, button {
+  display: block;
+  margin: 6px 0;
+}
+
+ul {
+  padding-left: 20px;
+}
