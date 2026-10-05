@@ -16,9 +16,11 @@
 <hr>
 
 <h3>新規登録</h3>
+<input id="registerName" placeholder="ニックネーム">
 <input id="registerEmail" placeholder="メールアドレス">
 <input id="registerPassword" type="password" placeholder="パスワード">
 <button id="registerBtn" type="button">登録</button>
+
 <script>
 document.getElementById("loginBtn").onclick = () => {
 
@@ -33,11 +35,12 @@ document.getElementById("loginBtn").onclick = () => {
         body: JSON.stringify({ email, password })
     })
     .then(res => res.json())
-    .then(success => {
-        if (success) {
+    .then(data => {
+        if (data.success) {
+            localStorage.setItem("username", data.name);
             window.location.href = "/";
         } else {
-            alert("ログイン失敗");
+            alert(data.message || "ログイン失敗");
         }
     });
 };
@@ -45,6 +48,7 @@ document.getElementById("loginBtn").onclick = () => {
 <script>
 document.getElementById("registerBtn").onclick = () => {
 
+    const name = document.getElementById("registerName").value;
     const email = document.getElementById("registerEmail").value;
     const password = document.getElementById("registerPassword").value;
 
@@ -53,11 +57,15 @@ document.getElementById("registerBtn").onclick = () => {
         headers: {
             "Content-Type": "application/json"
         },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ name, email, password })
     })
-    .then(res => res.text())
-    .then(() => {
-        alert("登録完了");
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert("登録完了");
+        } else {
+            alert(data.message || "登録失敗");
+        }
     });
 };
 </script>

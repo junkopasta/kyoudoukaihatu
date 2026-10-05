@@ -1,24 +1,30 @@
 package com.example.chat.websocket;
- 
-import org.springframework.stereotype.Component; 
+
+import com.example.chat.model.Message;
+import com.example.chat.repository.MessageRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+
 @Component
 public class ChatWebSocketHandler extends TextWebSocketHandler {
 
+    @Autowired
+    private MessageRepository messageRepository;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private List<WebSocketSession> sessions = Collections.synchronizedList(new ArrayList<>());
 
-    private Map<String, Map<String, Integer>> roomUsers = new HashMap<>();
-    private Map<String, List<String>> roomMessages = new HashMap<>();
-  
     @Override
-public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-    sessions.remove(session);
-}
-
-
+    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        sessions.remove(session);
+    }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
@@ -27,58 +33,67 @@ public void afterConnectionClosed(WebSocketSession session, CloseStatus status) 
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
-
         String payload = message.getPayload();
+        Map<String, Object> data = objectMapper.readValue(payload, Map.class);
+        String type = (String) data.get("type");
 
-        // JSONを簡易的に処理（本来はObjectMapper使う）
-        if (payload.contains("\"type\":\"join\"")) {
-
-            String room = extractValue(payload, "room");
-            session.getAttributes().put("room", room);
-
-            roomUsers.putIfAbsent(room, new HashMap<>());
-            roomMessages.putIfAbsent(room, new ArrayList<>());
-
-            // 過去ログ送信
-            for (String msg : roomMessages.get(room)) {
-                session.sendMessage(new TextMessage(msg));
-            }
-
+        String loginUser = (String) session.getAttributes().get("loginUser");
+        if (loginUser == null) {
+            session.close(CloseStatus.NOT_ACCEPTABLE);
             return;
         }
 
-        if (payload.contains("\"type\":\"message\"")) {
+        if ("join".equals(type)) {
+            String room = (String) data.get("room");
+            session.getAttributes().put("room", room);
+            List<Message> history = messageRepository.findByRoomOrderByDateAsc(room);
+            for (Message msg : history) {
+                Map<String, Object> msgData = new HashMap<>();
+                msgData.put("room", msg.getRoom());
+                msgData.put("text", msg.getText());
+                msgData.put("username", msg.getUsername());
+                msgData.put("number", msg.getNumber());
+                msgData.put("date", msg.getDate().format(DateTimeFormatter.ofPattern("MM/dd HH:mm")));
+                session.sendMessage(new TextMessage(objectMapper.writeValueAsString(msgData)));
+            }
+            return;
+        }
 
+        if ("message".equals(type)) {
             String room = (String) session.getAttributes().get("room");
             if (room == null) return;
 
-            String username = extractValue(payload, "username");
-            String text = extractValue(payload, "text");
+            String username = loginUser;
+            String text = (String) data.get("text");
+            if (text == null || text.isBlank()) return;
 
-            Map<String, Integer> users = roomUsers.get(room);
+            int number = messageRepository.countDistinctUsernameByRoomAndUsername(room, username);
+            if (number == 0) {
+                number = messageRepository.countDistinctUsernameByRoom(room) + 1;
+            }
 
-            users.putIfAbsent(username, users.size() + 1);
-            int number = users.get(username);
+            LocalDateTime now = LocalDateTime.now();
+            Message msg = new Message();
+            msg.setRoom(room);
+            msg.setUsername(username);
+            msg.setText(text);
+            msg.setNumber(number);
+            msg.setDate(now);
+            messageRepository.save(msg);
 
-            String messageData = String.format(
-                    "{\"room\":\"%s\",\"text\":\"%s\",\"username\":\"%s\",\"number\":%d}",
-                    room, text, username, number
-            );
+            Map<String, Object> msgData = new HashMap<>();
+            msgData.put("room", room);
+            msgData.put("text", text);
+            msgData.put("username", username);
+            msgData.put("number", number);
+            msgData.put("date", now.format(DateTimeFormatter.ofPattern("MM/dd HH:mm")));
 
-            roomMessages.get(room).add(messageData);
-
+            String jsonMessage = objectMapper.writeValueAsString(msgData);
             for (WebSocketSession s : sessions) {
-                if (room.equals(s.getAttributes().get("room"))) {
-                    s.sendMessage(new TextMessage(messageData));
+                if (room.equals(s.getAttributes().get("room")) && s.isOpen()) {
+                    s.sendMessage(new TextMessage(jsonMessage));
                 }
             }
         }
-    }
-
-    private String extractValue(String json, String key) {
-        String pattern = "\"" + key + "\":\"";
-        int start = json.indexOf(pattern) + pattern.length();
-        int end = json.indexOf("\"", start);
-        return json.substring(start, end);
     }
 }

@@ -1,15 +1,9 @@
-const ws = new WebSocket("ws://localhost:8080/chat");
+// wss(本番/HTTPS) / ws(ローカル) を自動判定
+const wsProtocol = location.protocol === "https:" ? "wss:" : "ws:";
+const ws = new WebSocket(`${wsProtocol}//${location.host}/chat`);
 let wsReady = false;
 let currentRoom = null;
 
-// ===== ユーザー名管理 =====
-let username = localStorage.getItem("username");
-if (!username) {
-  username = prompt("名前を入力してください");
-  localStorage.setItem("username", username);
-}
-
-// ===== DOM =====
 const messages = document.getElementById("messages");
 const input = document.getElementById("messageInput");
 const sendBtn = document.getElementById("sendBtn");
@@ -22,8 +16,8 @@ const settingBtn = document.querySelector(".setting-btn");
 const settingPanel = document.getElementById("settingPanel");
 const bgColorPicker = document.getElementById("bgColorPicker");
 const closeSetting = document.getElementById("closeSetting");
+const logoutBtn = document.getElementById("logoutBtn");
 
-// ===== WebSocket =====
 ws.onopen = () => {
   wsReady = true;
   console.log("WebSocket接続成功");
@@ -31,6 +25,13 @@ ws.onopen = () => {
 
 ws.onerror = (err) => {
   console.error("WebSocketエラー:", err);
+};
+
+ws.onclose = (event) => {
+  if (event.code === 1008 || event.code === 1006) {
+    alert("ログインが必要です。ログイン画面に移動します。");
+    window.location.href = "/login";
+  }
 };
 
 function joinRoom(room) {
@@ -45,27 +46,38 @@ function enterRoom(room) {
   joinRoom(room);
 }
 
-createRoomBtn.onclick = () => {
+createRoomBtn.onclick = async () => {
   const room = roomInput.value.trim();
   if (!room) return;
 
-  const rooms = JSON.parse(localStorage.getItem("rooms") || "[]");
-  if (!rooms.includes(room)) {
-    rooms.push(room);
-    localStorage.setItem("rooms", JSON.stringify(rooms));
+  const res = await fetch("/rooms", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: room })
+  });
+  const data = await res.json();
+
+  if (!data.success) {
+    alert(data.message || "ルーム作成に失敗しました");
+    return;
   }
 
   roomInput.value = "";
-  loadHistory();
+  await loadHistory();
   enterRoom(room);
 };
 
-function loadHistory(filteredRooms = null) {
-  historyList.innerHTML = "";
-  const rooms = JSON.parse(localStorage.getItem("rooms") || "[]");
-  const displayRooms = filteredRooms || rooms;
+async function loadHistory(keyword = "") {
+  const res = await fetch("/rooms");
+  const rooms = await res.json();
 
-  displayRooms.forEach(room => {
+  historyList.innerHTML = "";
+
+  const filtered = keyword
+    ? rooms.filter(r => r.toLowerCase().includes(keyword.toLowerCase()))
+    : rooms;
+
+  filtered.forEach(room => {
     const li = document.createElement("li");
     li.textContent = room;
     li.onclick = () => enterRoom(room);
@@ -75,19 +87,7 @@ function loadHistory(filteredRooms = null) {
 
 if (searchInput) {
   searchInput.addEventListener("input", () => {
-    const keyword = searchInput.value.toLowerCase();
-    const rooms = JSON.parse(localStorage.getItem("rooms") || "[]");
-
-    if (!keyword) {
-      loadHistory();
-      return;
-    }
-
-    const filtered = rooms.filter(room =>
-      room.toLowerCase().includes(keyword)
-    );
-
-    loadHistory(filtered);
+    loadHistory(searchInput.value);
   });
 }
 
@@ -103,8 +103,7 @@ sendBtn.onclick = () => {
   ws.send(JSON.stringify({
     type: "message",
     room: currentRoom,
-    text,
-    username
+    text
   }));
 
   input.value = "";
@@ -129,7 +128,10 @@ ws.onmessage = (e) => {
   messages.appendChild(li);
 };
 
-// ===== 背景色設定 =====
+logoutBtn.onclick = () => {
+  window.location.href = "/logout";
+};
+
 settingBtn.onclick = () => {
   settingPanel.classList.toggle("show");
 };

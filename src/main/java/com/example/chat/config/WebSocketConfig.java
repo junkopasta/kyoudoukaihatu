@@ -9,15 +9,19 @@ import org.springframework.web.socket.config.annotation.*;
 public class WebSocketConfig implements WebSocketConfigurer {
 
     private final ChatWebSocketHandler handler;
+    private final HttpSessionHandshakeInterceptor handshakeInterceptor;
 
-    public WebSocketConfig(ChatWebSocketHandler handler) {
+    public WebSocketConfig(ChatWebSocketHandler handler,
+                            HttpSessionHandshakeInterceptor handshakeInterceptor) {
         this.handler = handler;
+        this.handshakeInterceptor = handshakeInterceptor;
     }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(handler, "/chat")
-                .setAllowedOrigins("*");
+                .addInterceptors(handshakeInterceptor)
+                .setAllowedOriginPatterns("*");
     }
 
 }
